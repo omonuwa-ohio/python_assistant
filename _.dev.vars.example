@@ -1,0 +1,5 @@
+# Copy to ".dev.vars" and fill in. Git-ignored. NEVER commit your real key.
+# Free key (no organization needed): https://aistudio.google.com/apikey
+AI_API_KEY=your_api_key_here
+AI_MODEL=gemini-2.5-flash
+AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai

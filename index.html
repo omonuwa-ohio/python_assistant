@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Python Error Helper</title>
+<style>
+  :root { --bg:#f6f7f4; --card:#fff; --ink:#1c2321; --muted:#5b6662; --line:#d9ded9; --accent:#1f6f5c; --accent-ink:#fff; --warn:#8a4b00; --warn-bg:#fff4e0; --err:#a12626; --err-bg:#fdeaea; --code:#14201c; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#121715; --card:#1b2220; --ink:#e8ede9; --muted:#9aa7a1; --line:#2e3935; --accent:#4cc3a3; --accent-ink:#0b1512; --warn:#f0c27a; --warn-bg:#2b2213; --err:#ff9b9b; --err-bg:#2f1818; --code:#0c1210; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:28px 16px 64px; }
+  h1 { font-size:1.6rem; margin:0 0 6px; }
+  .sub { color:var(--muted); margin:0 0 24px; }
+  label { display:block; font-weight:600; margin:18px 0 6px; }
+  .hint { font-weight:400; color:var(--muted); font-size:.9rem; }
+  textarea { width:100%; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink); padding:10px 12px; font:14px/1.5 ui-monospace,Consolas,"DejaVu Sans Mono",monospace; resize:vertical; }
+  textarea:focus, button:focus-visible { outline:3px solid var(--accent); outline-offset:1px; }
+  #error { min-height:170px; } #code { min-height:130px; }
+  .row { display:flex; align-items:center; gap:12px; margin-top:18px; flex-wrap:wrap; }
+  button { font:inherit; cursor:pointer; border-radius:8px; border:1px solid var(--accent); padding:10px 20px; background:var(--card); color:var(--ink); }
+  button.primary { background:var(--accent); color:var(--accent-ink); font-weight:600; }
+  button:disabled { opacity:.55; cursor:not-allowed; }
+  .count { color:var(--muted); font-size:.85rem; margin-left:auto; }
+  #loading { display:none; color:var(--muted); }
+  #loading.on { display:block; margin-top:16px; }
+  .msg { margin-top:18px; padding:12px 14px; border-radius:8px; display:none; }
+  .msg.on { display:block; }
+  .msg.error { background:var(--err-bg); color:var(--err); }
+  .msg.warn { background:var(--warn-bg); color:var(--warn); }
+  #results { margin-top:22px; display:none; }
+  #results.on { display:block; }
+  section.item { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px 16px; margin-bottom:12px; }
+  section.item h2 { font-size:1rem; margin:0 0 4px; color:var(--accent); }
+  section.item p { margin:0; white-space:pre-wrap; }
+  pre { background:var(--code); color:#e6efe9; padding:12px; border-radius:8px; overflow-x:auto; margin:6px 0 0; font:14px/1.5 ui-monospace,Consolas,"DejaVu Sans Mono",monospace; }
+  .detected { font:14px ui-monospace,Consolas,monospace; word-break:break-word; }
+  details.more { margin-bottom:12px; }
+  details.more > summary { cursor:pointer; padding:10px 14px; border:1px solid var(--line); border-radius:8px; background:var(--card); font-weight:600; }
+  details.more[open] > summary { margin-bottom:12px; }
+  #feedback { margin-top:18px; }
+  #feedback button { margin-right:8px; }
+  footer { margin-top:36px; color:var(--muted); font-size:.85rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Python Error Helper</h1>
+  <p class="sub">Paste an error from your terminal. Get a plain-English explanation and a hint, not just the answer.</p>
+
+  <label for="error">Error message or terminal output
+    <span class="hint">(a traceback, or everything from the terminal. The latest error is picked automatically)</span></label>
+  <textarea id="error" spellcheck="false" placeholder="Traceback (most recent call last):&#10;  File &quot;app.py&quot;, line 3, in &lt;module&gt;&#10;NameError: name 'x' is not defined"></textarea>
+
+  <label for="code">Your Python code <span class="hint">(optional, but gives better help)</span></label>
+  <textarea id="code" spellcheck="false" placeholder="Paste the code that caused the error"></textarea>
+
+  <div class="row">
+    <button id="go" class="primary" type="button">Diagnose</button>
+    <span id="loading" role="status">Thinking about your error…</span>
+    <span class="count" id="limits"></span>
+  </div>
+
+  <div id="notice" class="msg" role="alert"></div>
+
+  <div id="results" aria-live="polite">
+    <div id="detected-box" class="msg warn"></div>
+    <div id="out"></div>
+    <div id="feedback">
+      <strong>Was this answer correct/helpful?</strong><br><br>
+      <button type="button" id="yes">Yes</button>
+      <button type="button" id="no">No</button>
+      <p id="fb-note" class="hint"></p>
+    </div>
+  </div>
+
+  <footer>Your code and errors are not saved. Only two anonymous counters (helpful / not helpful) are kept in this browser.</footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var MAX_ERROR = 8000, MAX_CODE = 8000, MAX_CONTEXT = 6000;
+  var KNOWN = ["SyntaxError","IndentationError","NameError","TypeError","ValueError","IndexError","KeyError","AttributeError","ZeroDivisionError","ImportError","ModuleNotFoundError","FileNotFoundError"];
+  var $ = function (id) { return document.getElementById(id); };
+  var kbPromise = fetch("data/knowledge.json").then(function (r) { return r.json(); }).then(function (d) { return d.entries || []; }).catch(function () { return []; });
+
+  var errRe = /^([A-Za-z_][\w.]*(?:Error|Exception|Interrupt|Exit))(?::\s*(.*))?\s*$/;
+
+  // Find the LAST error in a terminal transcript and the traceback leading to it.
+  function extractError(raw) {
+    var lines = raw.replace(/\r/g, "").split("\n").map(function (l) { return l.replace(/\s+$/, ""); });
+    var last = -1, i;
+    for (i = lines.length - 1; i >= 0; i--) { if (errRe.test(lines[i])) { last = i; break; } }
+    if (last < 0) return null;
+    var start = last;
+    for (i = last - 1; i >= 0 && last - i <= 80; i--) {
+      if (errRe.test(lines[i])) break;
+      if (/^Traceback \(most recent call last\)/.test(lines[i])) { start = i; break; }
+    }
+    if (start === last) {
+      for (i = last - 1; i >= Math.max(0, last - 8); i--) {
+        if (errRe.test(lines[i])) break;
+        if (/^\s*File ".*", line \d+/.test(lines[i])) start = i;
+      }
+    }
+    var m = lines[last].match(errRe);
+    return { type: m[1].split(".").pop(), message: m[2] || "", snippet: lines.slice(start, last + 1).join("\n"), known: KNOWN.indexOf(m[1].split(".").pop()) !== -1 };
+  }
+
+  // Simple keyword retrieval over the JSON knowledge base.
+  function retrieve(kb, err, code) {
+    var text = (err.type + " " + err.message + " " + err.snippet).toLowerCase();
+    var scored = kb.map(function (e) {
+      var s = 0;
+      if (e.category && e.category.toLowerCase() === err.type.toLowerCase()) s += 5;
+      (e.keywords || []).forEach(function (k) { if (text.indexOf(k.toLowerCase()) !== -1) s += 2; });
+      (e.keywords || []).forEach(function (k) { if (code && code.toLowerCase().indexOf(k.toLowerCase()) !== -1) s += 1; });
+      return { e: e, s: s };
+    }).filter(function (x) { return x.s > 0; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 3);
+    var out = "";
+    scored.forEach(function (x) {
+      var e = x.e;
+      var part = "- " + e.name + " (" + e.category + "): " + e.explanation + " Common causes: " + (e.common_causes || []).join("; ") + ". Fix: " + e.correction + "\n";
+      if ((out + part).length <= MAX_CONTEXT) out += part;
+    });
+    return out;
+  }
+
+  function show(el, on) { el.classList.toggle("on", on); }
+  function notice(text, kind) { var n = $("notice"); n.textContent = text; n.className = "msg on " + (kind || "error"); }
+  function clearNotice() { $("notice").className = "msg"; }
+
+  var MAIN = [
+    ["progressive_hint", "Try this first"], ["likely_cause", "Likely cause"],
+    ["suggested_correction", "Suggested correction"], ["corrected_code", "Corrected code example"]
+  ];
+  var MORE = [
+    ["error_category", "Error category"], ["what_was_detected", "What was detected"],
+    ["explanation", "Explanation"], ["limitations", "What I can't be sure about"]
+  ];
+
+  function addItems(parent, list, result) {
+    var n = 0;
+    list.forEach(function (f) {
+      var v = result[f[0]];
+      if (typeof v !== "string" || !v.trim()) return;
+      var s = document.createElement("section"); s.className = "item";
+      var h = document.createElement("h2"); h.textContent = f[1]; s.appendChild(h);
+      var el = document.createElement(f[0] === "corrected_code" ? "pre" : "p");
+      el.textContent = v.trim(); s.appendChild(el); parent.appendChild(s); n++;
+    });
+    return n;
+  }
+
+  function render(result, err) {
+    var out = $("out"); out.textContent = "";
+    var box = $("detected-box");
+    box.textContent = "Detected: " + err.type + (err.message ? ": " + err.message : "");
+    box.className = "msg warn on detected";
+    if (result.raw) {
+      var s = document.createElement("section"); s.className = "item";
+      var p = document.createElement("p"); p.textContent = result.raw; s.appendChild(p); out.appendChild(s);
+    } else {
+      addItems(out, MAIN, result);
+      var d = document.createElement("details"); d.className = "more";
+      var sum = document.createElement("summary"); sum.textContent = "More details and explanation"; d.appendChild(sum);
+      if (addItems(d, MORE, result)) out.appendChild(d);
+    }
+    $("yes").disabled = $("no").disabled = false; $("fb-note").textContent = "";
+    show($("results"), true);
+    $("results").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  async function diagnose() {
+    clearNotice(); show($("results"), false);
+    var raw = $("error").value.trim(), code = $("code").value.trim();
+    if (!raw) return notice("Paste an error message or terminal output first.", "warn");
+    if (raw.length > MAX_ERROR * 4) return notice("That text is very long. Paste only the last run of your program.", "warn");
+    if (code.length > MAX_CODE) return notice("Your code is too long (limit " + MAX_CODE + " characters). Paste only the relevant part.", "warn");
+
+    var err = extractError(raw);
+    if (!err) return notice("I couldn't find a Python error in that text. Make sure you pasted the full error, including the last line (for example: NameError: name 'x' is not defined).", "warn");
+    if (err.snippet.length > MAX_ERROR) err.snippet = err.snippet.slice(-MAX_ERROR);
+
+    var btn = $("go"); btn.disabled = true; show($("loading"), true);
+    try {
+      var kb = await kbPromise;
+      var context = retrieve(kb, err, code);
+      var ctrl = new AbortController(), t = setTimeout(function () { ctrl.abort(); }, 75000);
+      var res = await fetch("/api/diagnose", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ error: err.snippet, code: code, context: context }), signal: ctrl.signal
+      });
+      clearTimeout(t);
+      var data = null;
+      try { data = await res.json(); } catch (e) {}
+      if (!res.ok || !data || !data.result) throw new Error((data && data.error) || "Something went wrong (status " + res.status + "). Please try again.");
+      render(data.result, err);
+      if (!err.known) notice("Note: this error type isn't one of the main ones I'm trained on, so treat the answer with extra care.", "warn");
+    } catch (e) {
+      notice(e.name === "AbortError" ? "The request took too long. Please try again." : (e.message || "Network problem. Check your connection and try again."), "error");
+    } finally {
+      btn.disabled = false; show($("loading"), false);
+    }
+  }
+
+  // Feedback counters (LocalStorage only, no individual records)
+  var KEY = "pyAssistantFeedback";
+  function counters() {
+    try { var c = JSON.parse(localStorage.getItem(KEY)); if (c && typeof c.correct === "number" && typeof c.incorrect === "number") return c; } catch (e) {}
+    return { correct: 0, incorrect: 0 };
+  }
+  function vote(which) {
+    var c = counters(); c[which]++;
+    try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) {}
+    $("yes").disabled = $("no").disabled = true;
+    $("fb-note").textContent = "Thanks! Helpful: " + c.correct + " · Not helpful: " + c.incorrect;
+  }
+
+  $("go").addEventListener("click", diagnose);
+  $("yes").addEventListener("click", function () { vote("correct"); });
+  $("no").addEventListener("click", function () { vote("incorrect"); });
+  $("limits").textContent = "Limit: " + MAX_CODE + " characters of code";
+})();
+</script>
+</body>
+</html>

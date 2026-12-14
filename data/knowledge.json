@@ -1,0 +1,150 @@
+{
+  "version": "1.0",
+  "sources": "Original examples written for this project, guided by the official Python documentation (docs.python.org).",
+  "entries": [
+    {
+      "id": "syntax-missing-colon", "name": "Missing colon after if/for/while/def", "category": "SyntaxError",
+      "keywords": ["expected ':'", "invalid syntax", "if ", "for ", "while ", "def ", "else", "elif"],
+      "incorrect_code": "if x > 5\n    print(x)", "example_error": "SyntaxError: expected ':'",
+      "explanation": "Python needs a colon at the end of lines that start a block (if, elif, else, for, while, def, class).",
+      "common_causes": ["Forgot the colon", "Typed a semicolon instead of a colon"],
+      "correction": "Add ':' at the end of the line that starts the block.",
+      "corrected_code": "if x > 5:\n    print(x)"
+    },
+    {
+      "id": "syntax-unclosed", "name": "Unclosed bracket or quote", "category": "SyntaxError",
+      "keywords": ["was never closed", "unterminated string", "unexpected eof", "eol while scanning", "unmatched", "print("],
+      "incorrect_code": "print(\"Hello\"", "example_error": "SyntaxError: '(' was never closed",
+      "explanation": "Every opening bracket ( [ { and every opening quote must have a matching closing one.",
+      "common_causes": ["Missing closing parenthesis", "Missing closing quote", "Mismatched quote types"],
+      "correction": "Look at the line reported (and the line before it) and add the missing closing character.",
+      "corrected_code": "print(\"Hello\")"
+    },
+    {
+      "id": "syntax-assign-compare", "name": "Using = instead of == in a condition", "category": "SyntaxError",
+      "keywords": ["maybe you meant '=='", "invalid syntax. maybe", "cannot assign"],
+      "incorrect_code": "if x = 5:\n    print(x)", "example_error": "SyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of '='?",
+      "explanation": "A single = stores a value in a variable. To compare two values, use ==.",
+      "common_causes": ["Mixing up assignment (=) and comparison (==)"],
+      "correction": "Use == when checking if two values are equal.",
+      "corrected_code": "if x == 5:\n    print(x)"
+    },
+    {
+      "id": "indent-expected", "name": "Expected an indented block", "category": "IndentationError",
+      "keywords": ["expected an indented block", "unindent", "unexpected indent", "indentation", "inconsistent use of tabs"],
+      "incorrect_code": "def greet():\nprint('hi')", "example_error": "IndentationError: expected an indented block after function definition on line 1",
+      "explanation": "Python uses spaces at the start of a line to know which code belongs inside a block. Lines inside a block must be indented the same amount.",
+      "common_causes": ["No indentation after a colon", "Mixing tabs and spaces", "Extra or missing spaces on one line"],
+      "correction": "Indent every line inside the block by the same amount (4 spaces is standard). Don't mix tabs and spaces.",
+      "corrected_code": "def greet():\n    print('hi')"
+    },
+    {
+      "id": "name-undefined", "name": "Variable or function not defined", "category": "NameError",
+      "keywords": ["is not defined", "name '", "nameerror"],
+      "incorrect_code": "print(total)", "example_error": "NameError: name 'total' is not defined",
+      "explanation": "Python found a name it has never seen. A variable must be given a value before it is used.",
+      "common_causes": ["Typo in the name (Python is case-sensitive)", "Variable used before it is created", "Variable created inside a function but used outside", "Forgot quotes around text, so Python reads it as a name", "Forgot to import a module"],
+      "correction": "Check the spelling and capitalisation, make sure the variable is assigned before use, and add quotes around text.",
+      "corrected_code": "total = 10\nprint(total)"
+    },
+    {
+      "id": "type-concat", "name": "Adding text and number", "category": "TypeError",
+      "keywords": ["can only concatenate str", "unsupported operand type", "must be str, not int", "+"],
+      "incorrect_code": "age = 15\nprint('Age: ' + age)", "example_error": "TypeError: can only concatenate str (not \"int\") to str",
+      "explanation": "You can't join text (str) and a number (int) with +. Convert one so both are the same type.",
+      "common_causes": ["Joining a string with a number", "Reading input() (always text) and doing maths on it"],
+      "correction": "Convert the number with str(), use an f-string, or convert input text with int() or float().",
+      "corrected_code": "age = 15\nprint('Age: ' + str(age))\nprint(f'Age: {age}')"
+    },
+    {
+      "id": "type-not-callable", "name": "Object is not callable / wrong arguments", "category": "TypeError",
+      "keywords": ["not callable", "takes", "positional argument", "missing 1 required", "object is not subscriptable", "not iterable"],
+      "incorrect_code": "def add(a, b):\n    return a + b\nadd(1)", "example_error": "TypeError: add() missing 1 required positional argument: 'b'",
+      "explanation": "A function was called with the wrong number of values, or something was used in a way its type doesn't allow (e.g. calling a number like a function or looping over an int).",
+      "common_causes": ["Too few or too many arguments", "A variable has the same name as a function (e.g. sum = 5, then sum())", "Using () instead of [] or the reverse"],
+      "correction": "Match the number of arguments to the function definition, and don't reuse built-in names for variables.",
+      "corrected_code": "add(1, 2)"
+    },
+    {
+      "id": "value-int-convert", "name": "Cannot convert text to number", "category": "ValueError",
+      "keywords": ["invalid literal for int", "could not convert string to float", "int()", "float()", "invalid literal"],
+      "incorrect_code": "n = int('abc')", "example_error": "ValueError: invalid literal for int() with base 10: 'abc'",
+      "explanation": "The right type was given, but its content can't be turned into a number (letters, spaces, decimals passed to int(), empty text).",
+      "common_causes": ["User typed letters", "Empty input", "Using int() on '3.5' (use float())"],
+      "correction": "Check what the text contains before converting, or use try/except ValueError.",
+      "corrected_code": "text = input('Number: ')\ntry:\n    n = int(text)\nexcept ValueError:\n    print('Please type a whole number')"
+    },
+    {
+      "id": "index-range", "name": "List index out of range", "category": "IndexError",
+      "keywords": ["index out of range", "list index", "string index", "tuple index", "indexerror"],
+      "incorrect_code": "nums = [1, 2, 3]\nprint(nums[3])", "example_error": "IndexError: list index out of range",
+      "explanation": "You asked for a position that doesn't exist. Indexes start at 0, so a list of 3 items has indexes 0, 1 and 2.",
+      "common_causes": ["Off-by-one with range(len(x)+1)", "Empty list", "Using the length as an index"],
+      "correction": "Use indexes from 0 to len(list) - 1, loop with 'for item in list', or use -1 for the last item.",
+      "corrected_code": "nums = [1, 2, 3]\nprint(nums[2])\nprint(nums[-1])"
+    },
+    {
+      "id": "key-missing", "name": "Dictionary key not found", "category": "KeyError",
+      "keywords": ["keyerror", "dict", "dictionary", "get("],
+      "incorrect_code": "d = {'name': 'Ada'}\nprint(d['age'])", "example_error": "KeyError: 'age'",
+      "explanation": "The dictionary has no key with that exact name. Keys are case-sensitive.",
+      "common_causes": ["Typo or wrong capitalisation in the key", "Key was never added", "Wrong type (1 vs '1')"],
+      "correction": "Print the dictionary or its keys to check, use 'key in d' before reading, or d.get(key, default).",
+      "corrected_code": "d = {'name': 'Ada'}\nprint(d.get('age', 'unknown'))"
+    },
+    {
+      "id": "attr-missing", "name": "Object has no attribute", "category": "AttributeError",
+      "keywords": ["has no attribute", "attributeerror", "nonetype", "append", "module '"],
+      "incorrect_code": "x = 'hello'\nx.append('!')", "example_error": "AttributeError: 'str' object has no attribute 'append'",
+      "explanation": "You used a method or property that this type of object doesn't have. 'NoneType' usually means a function returned nothing.",
+      "common_causes": ["Wrong method for the type (append is for lists)", "Typo in the method name", "Variable is None because a function had no return, or list.sort()/append() result was assigned", "Your own file has the same name as a module (e.g. random.py)"],
+      "correction": "Check the object's type with type(x) and look up which methods it has. Don't assign the result of list.append() or sort().",
+      "corrected_code": "x = ['hello']\nx.append('!')"
+    },
+    {
+      "id": "zero-division", "name": "Dividing by zero", "category": "ZeroDivisionError",
+      "keywords": ["division by zero", "zerodivisionerror", "modulo by zero", "/ 0", "% 0"],
+      "incorrect_code": "print(10 / 0)", "example_error": "ZeroDivisionError: division by zero",
+      "explanation": "Dividing by zero is impossible in maths, so Python stops.",
+      "common_causes": ["A variable that is 0 used as the divisor", "Empty list length used for an average", "User entered 0"],
+      "correction": "Check that the divisor is not 0 before dividing.",
+      "corrected_code": "b = 0\nif b != 0:\n    print(10 / b)\nelse:\n    print('Cannot divide by zero')"
+    },
+    {
+      "id": "import-module", "name": "Module not found / cannot import name", "category": "ModuleNotFoundError",
+      "keywords": ["no module named", "modulenotfounderror", "importerror", "cannot import name", "import "],
+      "incorrect_code": "import requests", "example_error": "ModuleNotFoundError: No module named 'requests'",
+      "explanation": "Python can't find the module you imported. Either it isn't installed, it's misspelled, or you installed it for a different Python.",
+      "common_causes": ["Package not installed", "Typo in module name", "Installed with a different Python or outside the virtual environment", "Your file is named the same as the module (e.g. requests.py)"],
+      "correction": "Install it with: python -m pip install <package> (use python3 on Linux). Use the same python to run the program. Rename any file that shares the module's name.",
+      "corrected_code": "# In the terminal:\n# python -m pip install requests\nimport requests"
+    },
+    {
+      "id": "import-name", "name": "Cannot import name from module", "category": "ImportError",
+      "keywords": ["cannot import name", "importerror", "circular import", "partially initialized"],
+      "incorrect_code": "from math import squareroot", "example_error": "ImportError: cannot import name 'squareroot' from 'math'",
+      "explanation": "The module exists, but it has nothing with the name you asked for.",
+      "common_causes": ["Misspelled function name", "Name doesn't exist in that version", "Two files importing each other (circular import)"],
+      "correction": "Check the spelling and the official documentation for the exact name.",
+      "corrected_code": "from math import sqrt"
+    },
+    {
+      "id": "file-not-found", "name": "File not found", "category": "FileNotFoundError",
+      "keywords": ["no such file or directory", "filenotfounderror", "open(", "cannot find the file", "errno 2"],
+      "incorrect_code": "f = open('data.txt')", "example_error": "FileNotFoundError: [Errno 2] No such file or directory: 'data.txt'",
+      "explanation": "Python looked for the file in the folder where the program is running, and it wasn't there.",
+      "common_causes": ["Wrong file name or extension", "File is in a different folder than where you run python", "Hidden extension (data.txt.txt on Windows)", "Wrong slashes in the path"],
+      "correction": "Check the name and extension. Use os.getcwd() to see the current folder, and os.listdir() to see its files. Use a full path or raw string r'C:\\folder\\data.txt' on Windows.",
+      "corrected_code": "import os\nprint(os.getcwd())\nprint(os.listdir())\nf = open('data.txt')"
+    },
+    {
+      "id": "input-types", "name": "input() always returns text", "category": "TypeError",
+      "keywords": ["input(", "'<' not supported", "'>' not supported", "not supported between instances", "str' and 'int"],
+      "incorrect_code": "age = input('Age: ')\nif age > 18:\n    print('Adult')", "example_error": "TypeError: '>' not supported between instances of 'str' and 'int'",
+      "explanation": "input() gives you text, even if the user typed digits. You can't compare text with a number.",
+      "common_causes": ["Forgot to convert input() with int() or float()"],
+      "correction": "Wrap input() in int() or float().",
+      "corrected_code": "age = int(input('Age: '))\nif age > 18:\n    print('Adult')"
+    }
+  ]
+}

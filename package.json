@@ -1,0 +1,13 @@
+{
+  "name": "python-learning-assistant",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Context-aware Python error diagnosis and progressive hints for beginners",
+  "scripts": {
+    "dev": "wrangler pages dev . --port 8788",
+    "deploy": "wrangler pages deploy . --project-name python-learning-assistant"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
